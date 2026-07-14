@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevAssist AI RAG</title>
+  <style>
+    :root {
+      --red: #c8102e;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --page: #f4f6f8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--page);
+      color: #1f2937;
+    }
+    header {
+      padding: 22px 28px;
+      background: #111827;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 26px; }
+    header p { color: #cbd5e1; margin-top: 5px; }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(17,24,39,0.07);
+    }
+    .panel-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-head p { color: var(--muted); margin-top: 4px; }
+    .body { padding: 18px; }
+    .status {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .metric {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .metric span { color: var(--muted); font-size: 12px; }
+    .metric strong { display: block; color: var(--ink); font-size: 28px; margin-top: 5px; }
+    form {
+      display: flex;
+      gap: 10px;
+    }
+    input {
+      flex: 1;
+      min-height: 42px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 0 12px;
+      font: inherit;
+    }
+    button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 6px;
+      padding: 0 14px;
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .secondary { background: #374151; }
+    .answer {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 8px;
+      background: #fff7f8;
+      border: 1px solid #fecdd3;
+      line-height: 1.5;
+    }
+    .list {
+      display: grid;
+      gap: 10px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+    .tag {
+      display: inline-flex;
+      width: fit-content;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #fef2f2;
+      color: var(--red);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+    pre {
+      max-height: 220px;
+      overflow: auto;
+      margin: 0;
+      padding: 10px;
+      border-radius: 6px;
+      background: #f9fafb;
+      border: 1px solid var(--line);
+    }
+    @media (max-width: 850px) {
+      header, form { flex-direction: column; align-items: stretch; }
+      .grid, .status { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>DevAssist AI RAG</h1>
+      <p>Developer assistant for LogiCore OMS and TenantTrack Portal.</p>
+    </div>
+    <button class="secondary" id="reindexButton">Rebuild Index</button>
+  </header>
+
+  <main>
+    <section class="status" aria-label="Index status">
+      <div class="metric"><span>Indexed Files</span><strong id="files">0</strong></div>
+      <div class="metric"><span>Code Chunks</span><strong id="chunks">0</strong></div>
+      <div class="metric"><span>Applications</span><strong id="apps">0</strong></div>
+      <div class="metric"><span>Mode</span><strong>Free</strong></div>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Ask DevAssist AI</h2>
+          <p>Ask about APIs, shipment tracking, warehouse flow, status updates, or app connection.</p>
+        </div>
+        <div class="body">
+          <form id="askForm">
+            <input id="question" value="Which API does TenantTrack use to track a shipment?">
+            <button type="submit">Ask</button>
+          </form>
+          <div class="answer" id="answer">Index is loading. Ask a question to see source-grounded answer.</div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Golden Questions</h2>
+          <p>Use these in the demo.</p>
+        </div>
+        <div class="body list">
+          <button data-question="Which API does TenantTrack use to track a shipment?">Tracking API</button>
+          <button data-question="Where is shipment status updated?">Status Update</button>
+          <button data-question="How does warehouse receive affect customer tracking?">Warehouse Receive</button>
+          <button data-question="Explain the connection between LogiCore OMS and TenantTrack Portal.">App Connection</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Source References</h2>
+          <p>Files used to support the answer.</p>
+        </div>
+        <div class="body list" id="references"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h2>Retrieved Chunks</h2>
+          <p>Debug view for RAG retrieval.</p>
+        </div>
+        <div class="body list" id="chunksList"></div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    async function loadStatus() {
+      const response = await fetch('/api/rag/status');
+      const data = await response.json();
+      document.getElementById('files').textContent = data.indexedFiles;
+      document.getElementById('chunks').textContent = data.indexedChunks;
+      document.getElementById('apps').textContent = Object.keys(data.filesByApp || {}).length;
+    }
+
+    async function ask(question) {
+      const response = await fetch('/api/rag/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question })
+      });
+      const data = await response.json();
+      document.getElementById('answer').textContent = data.answer;
+      renderReferences(data.references || []);
+      renderChunks(data.retrievedChunks || []);
+    }
+
+    function renderReferences(items) {
+      document.getElementById('references').innerHTML = items.map(item => `
+        <div class="card">
+          <span class="tag">${item.appName}</span>
+          <strong>${item.fileName}</strong>
+          <code>${item.path}</code>
+          <small>Score: ${item.score}</small>
+        </div>
+      `).join('');
+    }
+
+    function renderChunks(items) {
+      document.getElementById('chunksList').innerHTML = items.map(item => `
+        <div class="card">
+          <span class="tag">${item.appName}</span>
+          <strong>${item.fileName}</strong>
+          <pre>${escapeHtml(item.snippet)}</pre>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+    }
+
+    document.getElementById('askForm').addEventListener('submit', event => {
+      event.preventDefault();
+      ask(document.getElementById('question').value);
+    });
+
+    document.querySelectorAll('[data-question]').forEach(button => {
+      button.addEventListener('click', () => {
+        document.getElementById('question').value = button.dataset.question;
+        ask(button.dataset.question);
+      });
+    });
+
+    document.getElementById('reindexButton').addEventListener('click', async () => {
+      await fetch('/api/rag/index', { method: 'POST' });
+      await loadStatus();
+      document.getElementById('answer').textContent = 'Index rebuilt successfully. Ask a question now.';
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>
